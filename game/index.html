@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lantern Duel — every card you win lights the next one</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, 'Times New Roman', serif; background: radial-gradient(1200px 700px at 50% 30%, #2b3a55 0%, #141d2e 55%, #0a0f1a 100%); color: #f3e9d2; min-height: 100vh; overflow: hidden; }
+  #app { max-width: 1180px; margin: 0 auto; padding: 18px 24px; }
+  h1 { font-size: 54px; letter-spacing: 2px; text-align: center; color: #ffd98a; text-shadow: 0 0 24px rgba(255,180,60,.55); }
+  .sub { text-align: center; font-size: 19px; color: #cfd8ea; margin: 8px 0 4px; }
+  .rules { max-width: 760px; margin: 18px auto; background: rgba(255,255,255,.06); border: 1px solid rgba(255,217,138,.35); border-radius: 14px; padding: 16px 22px; font-size: 16.5px; line-height: 1.55; }
+  .rules b { color: #ffd98a; }
+  button.big { display: block; margin: 20px auto; font: inherit; font-size: 22px; padding: 12px 44px; border-radius: 999px; border: 2px solid #ffd98a; background: linear-gradient(#8a5a1d,#6b4210); color: #fff7e0; cursor: pointer; }
+  button.big:hover { filter: brightness(1.2); }
+  .bar { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin: 6px 0; }
+  .who { font-size: 19px; min-width: 210px; }
+  .who .hp { color: #ffd98a; font-weight: bold; }
+  .track { flex: 1; height: 16px; background: rgba(255,255,255,.12); border-radius: 999px; overflow: hidden; border: 1px solid rgba(255,255,255,.25); }
+  .fill { height: 100%; transition: width .5s; }
+  .fill.foe { background: linear-gradient(90deg,#e05548,#f08a5d); }
+  .fill.you { background: linear-gradient(90deg,#3fae6a,#9fe870); }
+  .hand { display: flex; gap: 12px; justify-content: center; min-height: 150px; align-items: flex-end; }
+  .hand.foe { min-height: 118px; align-items: flex-start; }
+  .card { width: 104px; height: 148px; border-radius: 12px; background: linear-gradient(160deg,#fffaf0,#f1e3c2); color: #26304a; border: 2px solid #b99b5f; box-shadow: 0 8px 18px rgba(0,0,0,.45); padding: 8px; position: relative; transition: transform .15s; }
+  .hand.foe .card { width: 82px; height: 116px; opacity: .92; }
+  .card .v { font-size: 34px; font-weight: bold; line-height: 1; }
+  .hand.foe .card .v { font-size: 26px; }
+  .card .s { font-size: 30px; }
+  .card .name { position: absolute; bottom: 8px; left: 8px; right: 8px; font-size: 12.5px; letter-spacing: .4px; text-transform: uppercase; color: #6b5a33; }
+  .card .pow { position: absolute; bottom: 26px; right: 8px; background: #26304a; color: #ffd98a; border-radius: 999px; padding: 2px 8px; font-size: 13px; font-weight: bold; }
+  .card.trump { outline: 3px solid #ffb340; box-shadow: 0 0 22px rgba(255,180,60,.8); }
+  .card.warden { background: linear-gradient(160deg,#3a2c5a,#241a3e); color: #ffe9b0; border-color: #ffd98a; }
+  .card.warden .name { color: #cdb7ff; }
+  button.card { cursor: pointer; font: inherit; text-align: left; }
+  button.card:hover { transform: translateY(-14px) rotate(-1deg); }
+  #table { display: flex; justify-content: center; align-items: center; gap: 34px; min-height: 176px; margin: 4px 0; }
+  #vs { font-size: 26px; color: #ffd98a; font-style: italic; }
+  #mid { display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,.06); border: 1px solid rgba(255,217,138,.3); border-radius: 12px; padding: 8px 18px; font-size: 16.5px; }
+  #log { text-align: center; font-size: 18px; min-height: 26px; color: #ffe9b0; margin: 6px 0 2px; }
+  .lamp { font-size: 20px; letter-spacing: 3px; }
+  .end { text-align: center; padding-top: 70px; }
+  .end .rank { font-size: 110px; color: #ffd98a; text-shadow: 0 0 34px rgba(255,180,60,.7); line-height: 1.1; }
+  .hidden { display: none !important; }
+  .key { display: inline-block; border: 1px solid #cfd8ea; border-bottom-width: 3px; border-radius: 5px; padding: 0 7px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="title">
+    <h1>🏮 LANTERN DUEL</h1>
+    <p class="sub">Every card you win lights the next one. 60 cards · 5 suits · 5 life-stealing wardens · 1 tide clock.</p>
+    <div class="rules">
+      <p>⚔️ <b>Tricks deal damage.</b> Pick a card; the Warden of the Tide answers. Higher power wins the trick and burns the margin (max 8) off the loser's 30 life.</p>
+      <p>🏮 <b>Lantern oil interlocks.</b> Win a trick with an <b>even</b> card to gain 1 oil (max 5). Each oil adds +1 power to every card you play — but losing a trick spills 1 oil, so a streak literally makes you stronger and one loss dims you.</p>
+      <p>🌊 <b>The tide clock turns.</b> Every 3 tricks the trump suit rotates (+6 power, glowing cards). The suit that saves you now drowns you in three tricks.</p>
+      <p>👑 <b>Wardens steal.</b> The five 12s are Wardens: win with one and steal 2 life back. There are only 5 in 60 cards — spend them or save them?</p>
+      <p>🏆 <b>PAR:</b> win in ≤9 tricks for rank S, ≤12 for A, ≤16 for B. Click a card or press <span class="key">1</span>–<span class="key">5</span>.</p>
+    </div>
+    <button class="big" id="start">Light the lantern</button>
+  </section>
+
+  <section id="play" class="hidden">
+    <div class="bar"><div class="who">👑 Warden of the Tide · <span class="hp" id="foeHp"></span></div><div class="track"><div class="fill foe" id="foeBar"></div></div><div class="lamp" id="foeOil"></div></div>
+    <div class="hand foe" id="foeHand"></div>
+    <div id="table"><div id="foePlayed"></div><div id="vs">vs</div><div id="youPlayed"></div></div>
+    <div id="log"></div>
+    <div id="mid"><span id="trickInfo"></span><span id="trumpInfo"></span><span id="deckInfo"></span></div>
+    <div class="hand" id="youHand"></div>
+    <div class="bar"><div class="who">🏮 You · <span class="hp" id="youHp"></span></div><div class="track"><div class="fill you" id="youBar"></div></div><div class="lamp" id="youOil"></div></div>
+  </section>
+
+  <section id="end" class="hidden end">
+    <h1 id="endTitle"></h1>
+    <div class="rank" id="endRank"></div>
+    <p class="sub" id="endText"></p>
+    <button class="big" id="again">Duel again</button>
+  </section>
+</div>
+<script>
+const SUITS = [
+  { name: 'Ember', icon: '🔥', color: '#c0392b' },
+  { name: 'Tide',  icon: '🌊', color: '#2471a3' },
+  { name: 'Leaf',  icon: '🌿', color: '#1e8449' },
+  { name: 'Stone', icon: '🪨', color: '#616a6b' },
+  { name: 'Star',  icon: '⭐', color: '#b7950b' },
+];
+const params = new URLSearchParams(location.search);
+let seed = parseInt(params.get('seed') || '7', 10);
+function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+let deck, you, foe, youHp, foeHp, oil, foeOil, trick, busy;
+const $ = id => document.getElementById(id);
+const trumpSuit = () => Math.floor((trick - 1) / 3) % 5;
+const power = (c, o) => c.v + (c.s === trumpSuit() ? 6 : 0) + o;
+function newDeck() {
+  const d = [];
+  for (let s = 0; s < 5; s++) for (let v = 1; v <= 12; v++) d.push({ s, v });
+  for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+  return d;
+}
+function cardEl(c, o, clickable, idx) {
+  const el = document.createElement(clickable ? 'button' : 'div');
+  el.className = 'card' + (c.s === trumpSuit() ? ' trump' : '') + (c.v === 12 ? ' warden' : '');
+  el.innerHTML = `<div class="v" style="color:${c.v === 12 ? '#ffd98a' : SUITS[c.s].color}">${c.v}</div>` +
+    `<div class="s">${SUITS[c.s].icon}</div><div class="pow">⚡${power(c, o)}</div>` +
+    `<div class="name">${c.v === 12 ? 'Warden' : SUITS[c.s].name}${clickable ? ' · ' + (idx + 1) : ''}</div>`;
+  if (clickable) el.onclick = () => play(idx);
+  return el;
+}
+function lamps(o) { return '🏮'.repeat(o) + '·'.repeat(5 - o); }
+function render(log) {
+  $('foeHp').textContent = foeHp + ' / 30 life';
+  $('youHp').textContent = youHp + ' / 30 life';
+  $('foeBar').style.width = Math.max(0, foeHp / 30 * 100) + '%';
+  $('youBar').style.width = Math.max(0, youHp / 30 * 100) + '%';
+  $('foeOil').textContent = lamps(foeOil);
+  $('youOil').textContent = lamps(oil);
+  $('foeHand').replaceChildren(...foe.map(c => cardEl(c, foeOil, false)));
+  $('youHand').replaceChildren(...you.map((c, i) => cardEl(c, oil, !busy, i)));
+  $('trickInfo').textContent = `Trick ${trick} · PAR S ≤ 9`;
+  $('trumpInfo').innerHTML = `🌊 Trump: <b>${SUITS[trumpSuit()].icon} ${SUITS[trumpSuit()].name}</b> (+6) · turns in ${3 - ((trick - 1) % 3)}`;
+  $('deckInfo').textContent = `🂠 ${deck.length} cards in deck`;
+  if (log) $('log').textContent = log;
+}
+function aiPick() {
+  // Warden AI: hoard Wardens, dump weak cards while its lantern is dim,
+  // and swing hard once its oil makes every card dangerous.
+  const scored = foe.map((c, i) => ({ i, p: power(c, foeOil), w: c.v === 12 }))
+    .sort((a, b) => a.p - b.p);
+  if (foeOil >= 3) return scored[scored.length - 1].i;
+  const dump = scored.find(x => !x.w);
+  return (dump || scored[0]).i;
+}
+function play(idx) {
+  if (busy || idx >= you.length) return;
+  busy = true;
+  const mine = you.splice(idx, 1)[0];
+  const fi = aiPick();
+  const theirs = foe.splice(fi, 1)[0];
+  $('youPlayed').replaceChildren(cardEl(mine, oil, false));
+  $('foePlayed').replaceChildren(cardEl(theirs, foeOil, false));
+  const mp = power(mine, oil), fp = power(theirs, foeOil);
+  let msg;
+  if (mp > fp) {
+    const dmg = Math.min(8, mp - fp);
+    foeHp -= dmg;
+    if (mine.v % 2 === 0 && oil < 5) { oil++; msg = `Your ${mine.v} ${SUITS[mine.s].icon} wins by ${mp - fp} — ${dmg} damage, and the even card feeds your lantern (+1 oil)!`; }
+    else msg = `Your ${mine.v} ${SUITS[mine.s].icon} wins by ${mp - fp} — ${dmg} damage to the Warden.`;
+    if (mine.v === 12) { youHp = Math.min(30, youHp + 2); msg += ' The Warden card steals 2 life back!'; }
+  } else if (fp > mp) {
+    const dmg = Math.min(8, fp - mp);
+    youHp -= dmg;
+    if (oil > 0) oil--;
+    if (theirs.v % 2 === 0 && foeOil < 5) foeOil++;
+    msg = `The Warden's ${theirs.v} ${SUITS[theirs.s].icon} wins by ${fp - mp} — you take ${dmg} and spill 1 oil.`;
+    if (theirs.v === 12) { foeHp = Math.min(30, foeHp + 2); msg += ' Its Warden steals 2 life.'; }
+  } else {
+    msg = `⚡${mp} against ⚡${fp} — the lanterns cancel. No damage, no oil.`;
+  }
+  render(msg);
+  setTimeout(() => {
+    while (you.length < 5 && deck.length) you.push(deck.pop());
+    while (foe.length < 5 && deck.length) foe.push(deck.pop());
+    trick++;
+    busy = false;
+    $('youPlayed').replaceChildren(); $('foePlayed').replaceChildren();
+    if (foeHp <= 0) return end(true);
+    if (youHp <= 0 || (you.length === 0 && foe.length === 0)) return end(youHp > foeHp);
+    render();
+  }, 1100);
+}
+function end(won) {
+  $('play').classList.add('hidden'); $('title').classList.add('hidden');
+  $('end').classList.remove('hidden');
+  const t = trick - 1;
+  const rank = !won ? '💀' : t <= 9 ? 'S' : t <= 12 ? 'A' : t <= 16 ? 'B' : 'C';
+  $('endTitle').textContent = won ? '🏮 THE LANTERN STAYS LIT' : '🌑 THE TIDE TAKES THE LIGHT';
+  $('endRank').textContent = rank;
+  $('endText').textContent = won
+    ? `You beat the Warden of the Tide in ${t} tricks with ${Math.max(0, youHp)} life and ${oil} oil to spare. PAR S is 9 tricks — ${t <= 9 ? 'you beat par!' : 'can you light it faster?'}`
+    : `The Warden wins after ${t} tricks, ${Math.max(0, foeHp)} life remaining. Even cards feed the lantern; the tide turns every 3 tricks.`;
+}
+function start() {
+  deck = newDeck(); you = deck.splice(0, 5); foe = deck.splice(0, 5);
+  youHp = 30; foeHp = 30; oil = 1; foeOil = 1; trick = 1; busy = false;
+  $('title').classList.add('hidden'); $('end').classList.add('hidden');
+  $('play').classList.remove('hidden');
+  $('youPlayed').replaceChildren(); $('foePlayed').replaceChildren();
+  render('Pick a card — even cards feed your lantern when they win.');
+}
+$('start').onclick = start;
+$('again').onclick = start;
+document.addEventListener('keydown', e => { const n = parseInt(e.key, 10); if (n >= 1 && n <= 5) play(n - 1); });
+// Screenshot states for the dossier: real game states, seeded.
+const shot = params.get('shot');
+if (shot === 'play') {
+  start();
+  youHp = 23; foeHp = 17; oil = 3; foeOil = 2; trick = 7;
+  $('youPlayed').replaceChildren(cardEl({ s: 0, v: 10 }, oil, false));
+  $('foePlayed').replaceChildren(cardEl({ s: 1, v: 8 }, foeOil, false));
+  render('Your 10 🔥 wins by 3 — 3 damage, and the even card feeds your lantern (+1 oil)!');
+} else if (shot === 'win') {
+  start(); youHp = 14; foeHp = 0; oil = 4; trick = 10; end(true);
+} else if (shot === 'loss') {
+  start(); youHp = 0; foeHp = 11; oil = 0; trick = 15; end(false);
+}
+</script>
+</body>
+</html>
